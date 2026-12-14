@@ -66,9 +66,11 @@ Thanks to [Kimi](https://platform.kimi.ai?track_id=track-9e3b711aa2594e378f6fe5b
       <a href="https://metaso.cn/minimax-h3/?s=MPT"><strong>Metaso</strong></a>
     </td>
     <td align="left">
-      <strong>MiniMax H3 Video Generation API by Metaso</strong><br>
-      Metaso offers MiniMax H3 video generation <strong>from CNY 0.01 per second</strong>, backed by 8,000 GPUs.<br>
-      <strong>768p starts at CNY 0.01 per second and 1080p at CNY 0.016 per second</strong>. Generate 30-second clips in one request, use the <strong>OpenAI-compatible API</strong> or <strong>ComfyUI</strong>, and pay less than running the model locally.<br>
+      <strong>Video Generation API by Metaso</strong><br>
+      <strong>MiniMax H3</strong> generates video from just CNY 0.01 per second, backed by 8,000 GPUs.<br>
+      <strong>768p starts at CNY 0.01 per second and 1080p at CNY 0.016 per second.</strong><br>
+      Generate 30-second videos in one go with the OpenAI-compatible API or ComfyUI for less than it costs to run the model locally.<br>
+      <strong>HappyWan is 42% off for a limited time!</strong><br>
       🎁 Sign up through the <a href="https://metaso.cn/minimax-h3/?s=MPT">exclusive MoneyPrinterTurbo link</a> to receive bonus credits and special offers.
     </td>
   </tr>

@@ -65,9 +65,11 @@
       <a href="https://metaso.cn/minimax-h3/?s=MPT"><strong>秘塔科技</strong></a>
     </td>
     <td align="left">
-      <strong>MiniMax H3 视频生成 API｜秘塔科技</strong><br>
-      秘塔科技提供高性价比的 MiniMax H3 视频生成服务，<strong>视频生成低至 1 分钱一秒</strong>，由 8,000 张 GPU 支撑。<br>
-      <strong>768P 低至 0.01 元/秒，1080P 低至 0.016 元/秒</strong>。支持直出 30 秒视频和 <strong>ComfyUI</strong>，API 兼容 <strong>OpenAI 协议</strong>，比本地部署还便宜。<br>
+      <strong>视频生成 API｜秘塔科技</strong><br>
+      <strong>【MiniMax H3】视频生成 1 分钱一秒</strong>，我们准备了 8,000 张 GPU 支撑服务：<br>
+      <strong>768P 低至 0.01 元/秒，1080P 低至 0.016 元/秒。</strong><br>
+      支持直出 30 秒视频，API 兼容 OpenAI 协议，支持 ComfyUI，比本地部署还便宜。<br>
+      <strong>【HappyWan】限时折扣：5.8 折！</strong><br>
       🎁 通过 <a href="https://metaso.cn/minimax-h3/?s=MPT">MoneyPrinterTurbo 专属链接注册</a>，即可领取赠送额度及专属优惠。
     </td>
   </tr>
