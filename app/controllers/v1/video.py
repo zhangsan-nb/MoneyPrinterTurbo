@@ -250,6 +250,15 @@ def create_task(
         if (
             stop_at == "video"
             and isinstance(body, TaskVideoRequest)
+            and body.video_source == "clipcloud_image"
+            and not body.confirm_clipcloud_charge
+        ):
+            raise ValueError(
+                "confirm_clipcloud_charge must be true with video_source=clipcloud_image"
+            )
+        if (
+            stop_at == "video"
+            and isinstance(body, TaskVideoRequest)
             and body.video_source == "modelflare"
             and not body.confirm_modelflare_charge
         ):
@@ -298,6 +307,13 @@ def create_task(
             raise ValueError(
                 "confirm_imagineart_charge must be true with video_source=imagineart"
             )
+        if (
+            stop_at == "video"
+            and isinstance(body, TaskVideoRequest)
+            and body.video_source == "loopling"
+            and not body.confirm_loopling_charge
+        ):
+            raise ValueError("confirm_loopling_charge must be true with video_source=loopling")
         if (
             stop_at == "video"
             and isinstance(body, TaskVideoRequest)

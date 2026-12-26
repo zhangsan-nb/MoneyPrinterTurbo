@@ -167,7 +167,7 @@ def render_video_settings(
                 selected_infistar_model = render_infistar_model_selector(tr=tr)
             if params.video_source == "modelflare":
                 modelflare_profile = render_modelflare_model_selector(tr=tr)
-            if params.video_source in {"hiapi", "hotapi"}:
+            if params.video_source in {"hiapi", "hotapi", "loopling"}:
                 video_profile = render_video_model_selector(params.video_source, tr=tr)
             if params.video_source == "yir":
                 yir_profile = render_yir_model_selector(tr=tr)
@@ -198,6 +198,8 @@ def render_video_settings(
                 st.caption(tr("useapi.net AI Video Help"))
             if params.video_source == "useapi_image":
                 st.caption(tr("useapi.net Nano Banana Images Help"))
+            if params.video_source == "clipcloud_image":
+                st.caption(tr("ClipCloud AI Images Help"))
             if params.video_source == "local":
                 uploaded_files = render_local_material_upload(tr=tr)
 
@@ -333,7 +335,7 @@ def render_video_settings(
             )
 
             if params.video_source in {
-                "local", "openai_image", "codex_image", "useapi_image"
+                "local", "openai_image", "codex_image", "useapi_image", "clipcloud_image"
             }:
                 image_motion_labels = {
                     ImageMotion.static.value: tr("Static Image"),
@@ -364,7 +366,7 @@ def render_video_settings(
             elif params.video_source == "modelflare":
                 default_profile = modelflare_video.MODELS[modelflare_video.DEFAULT_MODEL]
                 video_clip_durations = [(modelflare_profile or default_profile).seconds]
-            elif params.video_source in {"hiapi", "hotapi"}:
+            elif params.video_source in {"hiapi", "hotapi", "loopling"}:
                 video_clip_durations = [video_profile.seconds]
             elif params.video_source == "yir":
                 video_clip_durations = [yir_profile.seconds]

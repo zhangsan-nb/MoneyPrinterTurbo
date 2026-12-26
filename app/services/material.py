@@ -37,6 +37,7 @@ from app.services import (
     hiapi_video,
     hotapi_video,
     jalapeno_video,
+    loopling_video,
     material_cache,
     material_upload,
     metaso_minimax,
@@ -560,6 +561,13 @@ def _download_videos_openai_image_on_demand(
                 if provider == "codex_image":
                     raise image.CodexImageMaterialError(
                         codex_image.CodexImageError("codex.image.render_failed")
+                    )
+                if provider == "clipcloud_image":
+                    creation_id = item.source_info["asset_id"]
+                    raise image.ClipCloudImageMaterialError(
+                        "ClipCloud image was made but could not be rendered locally: "
+                        f"id={creation_id}",
+                        task_id=creation_id,
                     )
                 raise image.OpenAIImagePaidResultError(
                     "generated image could not be rendered locally"
@@ -1193,6 +1201,16 @@ def download_videos(
             error_type=imagineart_video.ImagineArtVideoError, label="ImagineArt",
             clip_speed=clip_speed,
         )
+    if source == "loopling":
+        # A prompt that fails the local check must fail before the first paid clip.
+        prompts = [loopling_video.prepare_prompt(term) for term in search_terms]
+        return _download_paid_content_on_demand(
+            task_id=task_id, search_terms=prompts, video_aspect=video_aspect,
+            audio_duration=audio_duration, max_clip_duration=max_clip_duration,
+            generate_video=partial(loopling_video.generate_video, settings=loopling_video.video_settings()),
+            error_type=loopling_video.LooplingVideoError, label="loopling",
+            clip_speed=clip_speed,
+        )
     # These generators already share exactly the same task-level contract.
     # Keep their distinct submission/poll/download implementations intact.
     on_demand = {
@@ -1226,7 +1244,7 @@ def download_videos(
             source=source,
             endpoint_snapshot=jalapeno_video_endpoint,
         )
-    if source in {"openai_image", "codex_image", "useapi_image"}:
+    if source in {"openai_image", "codex_image", "useapi_image", "clipcloud_image"}:
         # 与 WaveSpeed 相同的按需付费语义：文生图按张计费，逐段生成、凑够
         # 所需时长立即停止。生成结果是一次性的本地图片文件，也不参与 24
         # 小时搜索缓存——缓存会让不同任务反复拿到同一张图。
@@ -1240,6 +1258,12 @@ def download_videos(
         elif source == "useapi_image":
             image_options = {
                 "image_generator": image.generate_images_useapi,
+                "provider": source,
+            }
+        elif source == "clipcloud_image":
+            image.log_clipcloud_price(video_aspect)
+            image_options = {
+                "image_generator": image.generate_images_clipcloud,
                 "provider": source,
             }
         return _download_videos_openai_image_on_demand(

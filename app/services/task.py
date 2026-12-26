@@ -25,6 +25,7 @@ from app.providers.tts.voices import parse_voice_name
 from app.services import bgm as bgm_service
 from app.services import (
     aigei,
+    clipcloud,
     codex_image,
     codex_oauth,
     elevenlabs_music,
@@ -36,6 +37,7 @@ from app.services import (
     modelflare_video,
     llm,
     loomloom,
+    loopling_video,
     material,
     metaso_minimax,
     muapi,
@@ -846,7 +848,11 @@ def generate_subtitle(task_id, params, video_script, sub_maker, audio_file):
             if not subtitle.file_to_subtitles(subtitle_path):
                 logger.warning("whisper produced no usable subtitle cues")
                 return ""
-            if not is_word_level:
+            # A script written for this run is not what an uploaded voiceover says.
+            script_is_spoken = sub_maker is not None or bool(
+                (getattr(params, "video_script", "") or "").strip()
+            )
+            if not is_word_level and script_is_spoken:
                 logger.info("\n\n## correcting subtitle")
                 subtitle.correct(subtitle_file=subtitle_path, video_script=video_script)
 
@@ -1023,11 +1029,12 @@ def get_video_materials(
         except image.OpenAIImagePaidResultError as exc:
             # A paid request with an uncertain response, failed result download,
             # or failed local render must stop before another image order.
-            details = (
-                {"error_key": exc.key, "error_params": exc.params}
-                if isinstance(exc, image.CodexImageMaterialError)
-                else None
-            )
+            details = None
+            if isinstance(exc, image.CodexImageMaterialError):
+                details = {"error_key": exc.key, "error_params": exc.params}
+            elif isinstance(exc, image.ClipCloudImageMaterialError) and exc.task_id:
+                # Keep the ID so the user can look the image up later.
+                details = {"clipcloud_creation_id": exc.task_id}
             _mark_task_failed(task_id, "materials", str(exc), details=details)
             return None
         except ofox.OFoxError as exc:
@@ -1106,6 +1113,12 @@ def get_video_materials(
             _mark_task_failed(
                 task_id, "materials", str(exc),
                 details={"imagineart_generation_id": exc.task_id} if exc.task_id else None,
+            )
+            return None
+        except loopling_video.LooplingVideoError as exc:
+            _mark_task_failed(
+                task_id, "materials", str(exc),
+                details={"loopling_generation_id": exc.task_id} if exc.task_id else None,
             )
             return None
         except muapi.MuAPIError as exc:
@@ -1234,7 +1247,7 @@ def generate_final_videos(
         )
     allocate_batch_materials = params.video_count > 1 and params.video_source in {
         "pexels", "pixabay", "coverr", "aigei", "local", "modelflare", "hiapi", "hotapi", "yir",
-        "pixelrouter", "martllm", "imagineart",
+        "pixelrouter", "martllm", "imagineart", "loopling",
     }
     source_usage = {}
     material_selections = []
@@ -1242,7 +1255,8 @@ def generate_final_videos(
     source_groups = (
         _get_material_source_groups(task_id, downloaded_videos)
         if (allocate_batch_materials and params.match_materials_to_script
-            and params.video_source not in {"local", "modelflare", "hiapi", "hotapi", "yir", "pixelrouter", "martllm", "imagineart"})
+            and params.video_source not in {"local", "modelflare", "hiapi", "hotapi", "yir", "pixelrouter", "martllm", "imagineart",
+                                            "loopling"})
         else {}
     )
     video_music_provider = _VIDEO_MUSIC_PROVIDERS.get(params.bgm_type)
@@ -1895,6 +1909,12 @@ def _run_pipeline(
         except imagineart_video.ImagineArtVideoError as exc:
             return _mark_task_failed(task_id, "preflight", str(exc))
 
+    if stop_at in {"materials", "video"} and params.video_source == "loopling":
+        try:
+            loopling_video.video_settings()
+        except loopling_video.LooplingVideoError as exc:
+            return _mark_task_failed(task_id, "preflight", str(exc))
+
     if stop_at in {"materials", "video"} and params.video_source == "hiapi":
         try:
             hiapi_video_settings = hiapi_video_settings or hiapi_video.video_settings()
@@ -1962,6 +1982,18 @@ def _run_pipeline(
                 )
             useapi.image_model_id()
         except useapi.UseAPIError as exc:
+            return _mark_task_failed(task_id, "preflight", str(exc))
+
+    if stop_at in {"materials", "video"} and params.video_source == "clipcloud_image":
+        # Check the key and style before the script, voice and subtitles are
+        # generated, so a setup error costs nothing.
+        try:
+            if not clipcloud.is_enabled():
+                raise clipcloud.ClipCloudError(
+                    "ClipCloud image generation requires a ClipCloud API key"
+                )
+            clipcloud.style_for(params.video_aspect)
+        except clipcloud.ClipCloudError as exc:
             return _mark_task_failed(task_id, "preflight", str(exc))
 
     if (
@@ -2165,7 +2197,7 @@ def _run_pipeline(
 
     generation_progress.stage("materials")
     material_audio_duration = audio_duration
-    if params.video_source in {"hiapi", "hotapi", "yir", "pixelrouter", "martllm", "imagineart"}:
+    if params.video_source in {"hiapi", "hotapi", "yir", "pixelrouter", "martllm", "imagineart", "loopling"}:
         # 任务汇报保留原音频时长契约。付费素材选购使用成片实际读取的时长，避免取整后多买一段。
         measured_duration = voice.get_audio_duration(audio_file)
         if math.isfinite(measured_duration) and measured_duration > 0:

@@ -114,6 +114,7 @@ MPT_OFOX_API_KEY
 MPT_METASO_MINIMAX_API_KEY
 MPT_MUAPI_API_KEY
 MPT_USEAPI_TOKEN
+MPT_CLIPCLOUD_API_KEY
 MPT_INFISTAR_VIDEO_API_KEY
 MPT_MODELFLARE_VIDEO_API_KEY
 MPT_HIAPI_VIDEO_API_KEY
@@ -121,6 +122,7 @@ MPT_HOTAPI_VIDEO_API_KEY
 MPT_JALAPENO_VIDEO_API_KEY
 MPT_YIR_API_KEY
 MPT_IMAGINEART_API_KEY
+MPT_LOOPLING_API_KEY
 ```
 
 When `SEEDANCE_CHARGE_CONFIRMATION_REQUIRED` is present, explain that every
@@ -189,6 +191,12 @@ TemPolor uses tracks of the TemPolor plan, so mention that before choosing them 
 `--video-music-prompt` longer than the chosen service and model accepts (512 to
 2000 characters) is refused before anything is requested.
 
+When `CLIPCLOUD_CHARGE_CONFIRMATION_REQUIRED` is present, explain that
+`clipcloud_image` makes one ClipCloud image per segment, and that by default
+the key's paid balance is used before its 25 free images a day. Only after the
+user explicitly confirms, rerun with `--confirm-clipcloud-charge`; never add
+this flag silently.
+
 When `INFISTAR_CHARGE_CONFIRMATION_REQUIRED` is present, explain that every
 generated Infistar clip creates a paid task. Only after the user explicitly
 confirms, rerun with `--confirm-infistar-charge`; never add this flag silently.
@@ -214,6 +222,11 @@ When `IMAGINEART_CHARGE_CONFIRMATION_REQUIRED` is present, explain that each
 ImagineArt clip creates a paid generation. Use `--confirm-imagineart-charge`
 after the user confirms. The key falls back to `IMAGINE_API_KEY`.
 [ImagineArt docs](https://platform.imagine.art/docs)
+
+When `LOOPLING_CHARGE_CONFIRMATION_REQUIRED` is present, explain that each
+loopling clip is billed. Use `--confirm-loopling-charge` after the user
+confirms. The key falls back to `LOOPLING_API_KEY`.
+[loopling models and prices](https://loopling.ai/developers)
 
 When `JALAPENO_CHARGE_CONFIRMATION_REQUIRED` is present, explain that every
 generated Jalapeno Cloud clip creates a paid task. After the user confirms,
