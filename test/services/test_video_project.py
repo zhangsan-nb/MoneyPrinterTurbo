@@ -28,7 +28,7 @@ from app.services.video_project import (
 HANGING_COMMAND = [sys.executable, "-c", "import time; time.sleep(60)"]
 
 
-def _media(arguments):
+def _media(arguments, *, cwd=None):
     subprocess.run(
         [
             "ffmpeg",
@@ -41,6 +41,7 @@ def _media(arguments):
             "1",
             *arguments,
         ],
+        cwd=cwd,
         check=True,
     )
 
@@ -522,6 +523,37 @@ def test_scene_cover_preserves_display_aspect_ratio(native, sar, box):
     assert (min(xs), min(ys), max(xs), max(ys)) == (16, 16, 47, 47)
 
 
+def test_unmixed_export_reused_until_music_is_audible(native):
+    project, request, _, root = native
+    silent = copy.deepcopy(request)
+    del silent["bgm"]
+    first = project.create_revision(silent, relative_to=root)
+    first_export = project.render()["export"]
+
+    silent["settings"]["bgm_volume"] = 0.75
+    project.create_revision(silent, relative_to=root)
+    assert not _builds(project)
+
+    muted = copy.deepcopy(request)
+    muted["settings"]["bgm_volume"] = 0
+    for track in ("music.wav", "music2.wav"):
+        muted["bgm"] = track
+        current = project.create_revision(muted, relative_to=root)
+        changes = project.compare(first["revision_id"], current["revision_id"])
+        assert all(item["change"] == "unchanged" for item in changes)
+        assert not _builds(project)
+        result = project.render()
+        assert result["stages"]["export"]["reused"]
+        assert result["export"]["path"] == first_export["path"]
+
+    muted["settings"]["bgm_volume"] = 0.75
+    project.create_revision(muted, relative_to=root)
+    assert _builds(project) == {"export"}
+    mixed = project.render()
+    assert not mixed["stages"]["export"]["reused"]
+    assert _audio(mixed["export"]["path"]) != _audio(first_export["path"])
+
+
 def test_order_and_render_settings_invalidation(native):
     project, request, before, root = native
     project.render()
@@ -701,11 +733,13 @@ def test_dash_external_segments_cannot_escape_source_snapshot(native):
                 "libx264",
                 "-f",
                 "dash",
-                str(dash),
-            ]
+                dash.name,
+            ],
+            cwd=root,
         )
 
     segments("red")
+    assert list(root.glob("*.m4s")), "expected DASH segments beside the manifest"
     text = dash.read_text()
     text = re.sub(
         r'(initialization|media)="([^"]+)"',
